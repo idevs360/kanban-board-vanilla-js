@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kanban</title>
+  </head>
+  <body>
+    <div class="container">
+      <!-- nav section -->
+      <nav class="navbar">
+        <button class="addTaskBtn">Add</button>
+      </nav>
+
+      <div class="columnWrapper">
+        <!-- todo task column -->
+        <div class="column" id="todoCol">
+          <div class="columnHeader">
+            <span class="title">Todo</span>
+            <span class="taskCount">0</span>
+          </div>
+        </div>
+
+        <!-- in progress task column -->
+        <div class="column" id="inprogressCol">
+          <div class="columnHeader">
+            <span class="title">Inprogress</span>
+            <span class="taskCount">0</span>
+          </div>
+        </div>
+
+        <!-- task done column -->
+        <div class="column" id="doneCol">
+          <div class="columnHeader">
+            <span class="title">Done</span>
+            <span class="taskCount">0</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- add task modal -->
+    <div class="addTaskModalWrapper">
+      <div class="addTaskModal">
+        <lable class="title">Title</lable>
+        <input type="text" class="taskTitleInput" />
+        <lable class="title">Description</lable>
+        <textarea name="taskDesc" id="" class="taskDescArea"></textarea>
+        <button class="saveBtn">Save</button>
+      </div>
+    </div>
+
+    <link rel="stylesheet" href="./style.css" />
+    <script src="./index.js"></script>
+  </body>
+</html>
