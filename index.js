@@ -1,99 +1,73 @@
-// dom columns
+// grab columns
 const todoCol = document.querySelector('#todoCol');
 const inprogressCol = document.querySelector('#inprogressCol');
 const doneCol = document.querySelector('#doneCol');
 
-todoCol.node
-
-// current selected task
 let selectedTask = null;
-let editingTask = null;
 
-// navbar elements
-const addTaskBtn = document.querySelector('.addTaskBtn')
+(async function fetchStatus() {
+    const response = await fetch('./data.json');
+    const statusData = await response.json();
 
-// new task add modal
-const addTaskModalWrapper = document.querySelector('.addTaskModalWrapper')
-
-const taskTitleInput = document.querySelector('.taskTitleInput')
-const taskDescArea = document.querySelector('.taskDescArea')
-const saveBtn = document.querySelector('.saveBtn')
-
-addTaskBtn.addEventListener('click', onAddTask);
-saveBtn.addEventListener('click', onSaveTask)
-saveBtn.setAttribute('mode', null);
-
-// column related logic
-function onColumnInteration(column) {
+    const gpData = groupData(statusData);
+    renderColumns(gpData);
 
 
-    column.addEventListener('drag', (e) => {
-        e.preventDefault();
+})();
+
+function groupData(data) {
+
+    const finalData = {}
+
+    data.forEach(el => {
+        if (!finalData[el.status]) {
+            finalData[el.status] = []
+        }
+
+        finalData[el.status].push(el);
+    });
+
+    return finalData;
+}
+
+function renderColumns(data) {
+    const { todo, inprogress, done } = data;
+
+    todo.forEach(el => {
+        const task = createTask(el.id, el.title, el.description);
+        todoCol.append(task);
+        getCountElementInColumn(todoCol).textContent = getTaskCountInColumn(todo);
+    });
+
+    inprogress.forEach((el) => {
+        const task = createTask(el.id, el.title, el.description);
+        inprogressCol.append(task)
+        getCountElementInColumn(inprogressCol).textContent = getTaskCountInColumn(inprogress);
     })
 
-    // important event
-    column.addEventListener('dragover', (e) => {
-        e.preventDefault();
-    })
-
-    column.addEventListener('dragleave', (e) => {
-        e.preventDefault();
-        column.classList.remove('scaleCol')
-    })
-
-    column.addEventListener('dragenter', (e) => {
-        e.preventDefault();
-        column.classList.add('scaleCol')
-    })
-
-    column.addEventListener('drop', (e) => {
-        e.preventDefault();
-
-        const oldParent = selectedTask.parentElement;
-        
-        column.appendChild(selectedTask)
-        
-        // updating child count
-        updateColumnTaskCount(oldParent)
-        updateColumnTaskCount(column)
+    done.forEach((el) => {
+        const task = createTask(el.id, el.title, el.description);
+        doneCol.append(task)
+        getCountElementInColumn(doneCol).textContent = getTaskCountInColumn(done);
     })
 }
 
-function onSaveTask(e) {
-    const mode = saveBtn.getAttribute('mode');
 
-    if (mode === 'add') {
-        const newTask = createTask(
-            taskTitleInput.value,
-            taskDescArea.value
-        );
-
-        taskTitleInput.value = '';
-        taskDescArea.value = '';
-
-        todoCol.append(newTask);
-
-        // updating count
-        updateColumnTaskCount(todoCol)
-
-        saveBtn.setAttribute('mode', null);
-    }
-    else {
-        const title = editingTask.querySelector('.taskTitle');
-        const desc = editingTask.querySelector('.taskDesc');
-
-        title.textContent = taskTitleInput.value;
-        desc.textContent = taskDescArea.value;
-    }
-    addTaskModalWrapper.style.display = 'none'
+function getTaskCountInColumn(data) {
+    return data.length
 }
 
-function onAddTask(e) {
-    saveBtn.setAttribute('mode', 'add');
-    addTaskModalWrapper.style.display = 'flex'
+function getCountElementInColumn(column) {
+    return column.querySelector('.taskCount');
 }
 
-function createTask(taskTitle, description) {
+function updateColumnTaskCount(column) {
+    const count = column.childElementCount;
+    const el = getCountElementInColumn(column);
+    el.textContent = count - 1;
+}
+
+function createTask(id, taskTitle, description) {
     // kanban task wrapper
     const task = document.createElement('div');
     const editBtn = document.createElement('span');
@@ -102,6 +76,7 @@ function createTask(taskTitle, description) {
     const deleteBtn = document.createElement('button');
 
     // setting attribute
+    task.setAttribute('id', id);
     task.setAttribute('draggable', true);
     task.setAttribute('class', "taskContainer");
     title.setAttribute('class', "taskTitle");
@@ -117,48 +92,38 @@ function createTask(taskTitle, description) {
 
     task.append(editBtn, title, desc, deleteBtn)
 
-    task.addEventListener('dragstart', () => {
-        selectedTask = task;
+    task.addEventListener('dragstart', (event) => {
+        selectedTask = event.target;
     })
 
-    deleteBtn.addEventListener('click', () => {
-        // task.parentElement.remove(task)
-
-        const taskParent = task.parentElement;
-
-        // since each task already know its parent
-        task.remove();
-
-        // update count after task delete
-        updateColumnTaskCount(taskParent);
-    })
-
-    editBtn.addEventListener('click', (e) => {
-        onEditTask(task)
+    deleteBtn.addEventListener('click', (event)=>{
+        deleteTask(task);
     })
 
     return task;
 }
 
-
-function onEditTask(task) {
-    const title = task.querySelector('.taskTitle');
-    taskTitleInput.value = title.textContent;
-
-    const desc = task.querySelector('.taskDesc')
-    taskDescArea.value = desc.textContent;
-
-    editingTask = task;
-
-    addTaskModalWrapper.style.display = 'flex'
+function deleteTask(task) {
+    task.remove();
 }
 
-function updateColumnTaskCount(column) {
-    const taskCount = column.querySelector('.taskCount')
-    const count = column.childElementCount;
-    taskCount.textContent = parseInt(count) > 0 ? parseInt(count) - 1 : 0;
+function columnInteraction(column) {
+
+    column.addEventListener('dragover', (event) => {
+        event.preventDefault()
+    })
+
+    column.addEventListener('drop', (event) => {
+        const oldParent = selectedTask.parentElement;
+        column.append(selectedTask);
+        updateColumnTaskCount(column)
+        updateColumnTaskCount(oldParent)
+    })
 }
 
-onColumnInteration(todoCol);
-onColumnInteration(inprogressCol);
-onColumnInteration(doneCol);
+columnInteraction(todoCol)
+columnInteraction(inprogressCol)
+columnInteraction(doneCol)
+
+
+
