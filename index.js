@@ -1,57 +1,119 @@
+const STORAGE_KEY = 'kanban';
+const TASK_MODES = {
+    ADD: 'add',
+    EDIT: 'edit'
+}
+
 // grab columns
 const todoCol = document.querySelector('#todoCol');
 const inprogressCol = document.querySelector('#inprogressCol');
 const doneCol = document.querySelector('#doneCol');
 
+// add task btn
+const createNewTaskBtn = document.querySelector('.createNewTaskBtn')
+
+// new task model
+const newTaskModal = document.querySelector('.addTaskModalWrapper');
+const taskTitle = document.querySelector('.taskTitleInput');
+const taskDesc = document.querySelector('.taskDescArea');
+const saveBtn = document.querySelector('.saveBtn');
+
 let selectedTask = null;
 
 (async function fetchStatus() {
-    const response = await fetch('./data.json');
-    const statusData = await response.json();
+    const kanbanData = localStorage.getItem('kanban');
 
-    const gpData = groupData(statusData);
-    renderColumns(gpData);
+    if (!kanbanData) {
+        localStorage.setItem('kanban', JSON.stringify([]));
+    }
 
-
+    renderColumns();
 })();
 
-function groupData(data) {
+createNewTaskBtn.addEventListener('click', (event) => {
+    newTaskModal.style.display = 'flex';
+    saveBtn.setAttribute('mode', TASK_MODES?.ADD);
+})
 
-    const finalData = {}
+saveBtn.addEventListener('click', (event) => {
+    const btnMode = saveBtn.getAttribute('mode');
 
-    data.forEach(el => {
-        if (!finalData[el.status]) {
-            finalData[el.status] = []
+    const title = taskTitle.value;
+    const desc = taskDesc.value;
+
+    if (btnMode === TASK_MODES?.ADD) {
+        const taskId = new Date().getUTCMilliseconds();
+        const taskStatus = 'todo';
+
+        newTaskModal.style.display = 'none';
+        const newTask = {
+            id: taskId,
+            status: taskStatus,
+            title: title,
+            description: desc
         }
 
-        finalData[el.status].push(el);
-    });
+        setKanbanData(newTask);
+        clearColumnData(todoCol);
+    }
+    else {
+        editTaskDetails(taskTitle.value, taskDesc.value);
+        newTaskModal.style.display = 'none';
+    }
+    renderColumns();
+})
 
-    return finalData;
+function clearColumnData(column) {
+    const tasks = column.querySelectorAll('.taskContainer');
+    tasks.forEach((task) => task.remove());
 }
 
-function renderColumns(data) {
-    const { todo, inprogress, done } = data;
+function setKanbanData(newTask) {
+    const kanbanData = localStorage.getItem('kanban');
+    const data = JSON.parse(kanbanData);
 
-    todo.forEach(el => {
-        const task = createTask(el.id, el.title, el.description);
-        todoCol.append(task);
-        getCountElementInColumn(todoCol).textContent = getTaskCountInColumn(todo);
-    });
+    data.push(newTask);
 
-    inprogress.forEach((el) => {
-        const task = createTask(el.id, el.title, el.description);
-        inprogressCol.append(task)
-        getCountElementInColumn(inprogressCol).textContent = getTaskCountInColumn(inprogress);
-    })
-
-    done.forEach((el) => {
-        const task = createTask(el.id, el.title, el.description);
-        doneCol.append(task)
-        getCountElementInColumn(doneCol).textContent = getTaskCountInColumn(done);
-    })
+    localStorage.setItem('kanban', JSON.stringify(data));
 }
 
+function getKanbanData() {
+    const kanbanData = localStorage.getItem('kanban');
+    const data = JSON.parse(kanbanData);
+    return data;
+}
+
+function groupDataStatusWise(data) {
+    const gpData = {};
+
+    data.forEach((el) => {
+        if (!gpData[el.status]) {
+            gpData[el.status] = [];
+        }
+
+        gpData[el.status].push(el)
+    })
+
+    return gpData;
+}
+
+function renderColumns() {
+    const data = getKanbanData()
+    const groupData = groupDataStatusWise(data)
+    const keys = Object.keys(groupData);
+
+    keys.forEach((key) => {
+        const column = key === 'todo' ?
+            todoCol : key === 'inprogress' ?
+                inprogressCol : doneCol;
+
+        groupData[key].forEach(el => {
+            const task = newTask(el.id, el.title, el.description);
+            column.append(task);
+            updateColumnTaskCount(column);
+        });
+    })
+}
 
 function getTaskCountInColumn(data) {
     return data.length
@@ -67,7 +129,7 @@ function updateColumnTaskCount(column) {
     el.textContent = count - 1;
 }
 
-function createTask(id, taskTitle, description) {
+function newTask(taskId, tsktitle, description) {
     // kanban task wrapper
     const task = document.createElement('div');
     const editBtn = document.createElement('span');
@@ -76,7 +138,7 @@ function createTask(id, taskTitle, description) {
     const deleteBtn = document.createElement('button');
 
     // setting attribute
-    task.setAttribute('id', id);
+    task.setAttribute('id', taskId);
     task.setAttribute('draggable', true);
     task.setAttribute('class', "taskContainer");
     title.setAttribute('class', "taskTitle");
@@ -87,8 +149,8 @@ function createTask(id, taskTitle, description) {
     editBtn.textContent = '✏️'
     deleteBtn.textContent = 'Delete'
 
-    title.innerHTML = taskTitle;
-    desc.innerHTML = description;
+    title.textContent = tsktitle;
+    desc.textContent = description;
 
     task.append(editBtn, title, desc, deleteBtn)
 
@@ -96,7 +158,20 @@ function createTask(id, taskTitle, description) {
         selectedTask = event.target;
     })
 
-    deleteBtn.addEventListener('click', (event)=>{
+    editBtn.addEventListener('click', (event) => {
+        newTaskModal.style.display = 'flex';
+        saveBtn.setAttribute('mode', TASK_MODES.EDIT);
+        selectedTask = task;
+
+        const input = newTaskModal.querySelector('.taskTitleInput')
+        const desc = newTaskModal.querySelector('.taskDescArea')
+
+        input.value = tsktitle;
+        desc.value = description;
+
+    })
+
+    deleteBtn.addEventListener('click', (event) => {
         deleteTask(task);
     })
 
@@ -104,26 +179,73 @@ function createTask(id, taskTitle, description) {
 }
 
 function deleteTask(task) {
-    task.remove();
+    const taskParent = task.parentElement;
+    const taskId = task.getAttribute('id');
+
+    const id = Number(taskId);
+    const data = getKanbanData();
+    const updatedData = data.filter((el) => el.id !== id);
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedData));
+    clearColumnData(taskParent);
+    updateColumnTaskCount(taskParent);
+    renderColumns();
 }
 
-function columnInteraction(column) {
+function editTaskDetails(title, description) {
+    const taskParent = selectedTask.parentElement;
+    const taskId = selectedTask.getAttribute('id');
+
+    const id = Number(taskId);
+    const data = getKanbanData();
+    const taskDetails = data.find((el) => el.id === id);
+
+    taskDetails.title = title;
+    taskDetails.description = description;
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    clearColumnData(taskParent);
+}
+
+function updateTaskStatusOnColumnChange(taskId, newStatus) {
+    const data = getKanbanData();
+    const task = data.find((el) => el.id === parseInt(taskId));
+    task.status = newStatus;
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+}
+
+function columnIntraction(column) {
+    column.addEventListener('drag', (event) => {
+
+    })
 
     column.addEventListener('dragover', (event) => {
-        event.preventDefault()
+        event.preventDefault();
     })
 
     column.addEventListener('drop', (event) => {
-        const oldParent = selectedTask.parentElement;
+        const oldparent = selectedTask.parentElement;
         column.append(selectedTask);
-        updateColumnTaskCount(column)
-        updateColumnTaskCount(oldParent)
+
+        updateColumnTaskCount(oldparent);
+        updateColumnTaskCount(column);
+
+        const id = selectedTask.getAttribute('id');
+        const newStatus = column.getAttribute('name');
+
+        updateTaskStatusOnColumnChange(id, newStatus);
+        clearColumnData(oldparent);
+        clearColumnData(column);
+        renderColumns();
     })
 }
 
-columnInteraction(todoCol)
-columnInteraction(inprogressCol)
-columnInteraction(doneCol)
+columnIntraction(todoCol);
+columnIntraction(inprogressCol);
+columnIntraction(doneCol);
+
+
 
 
 

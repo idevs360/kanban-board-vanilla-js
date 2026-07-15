@@ -9,12 +9,12 @@
     <div class="container">
       <!-- nav section -->
       <nav class="navbar">
-        <button class="addTaskBtn">Add</button>
+        <button class="createNewTaskBtn">Add</button>
       </nav>
 
       <div class="columnWrapper">
         <!-- todo task column -->
-        <div class="column" id="todoCol">
+        <div class="column" id="todoCol" name="todo">
           <div class="columnHeader">
             <span class="title">Todo</span>
             <span class="taskCount">0</span>
@@ -22,7 +22,7 @@
         </div>
 
         <!-- in progress task column -->
-        <div class="column" id="inprogressCol">
+        <div class="column" id="inprogressCol" name="inprogress">
           <div class="columnHeader">
             <span class="title">Inprogress</span>
             <span class="taskCount">0</span>
@@ -30,7 +30,7 @@
         </div>
 
         <!-- task done column -->
-        <div class="column" id="doneCol">
+        <div class="column" id="doneCol" name="done">
           <div class="columnHeader">
             <span class="title">Done</span>
             <span class="taskCount">0</span>

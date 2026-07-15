@@ -37,7 +37,7 @@ body {
   width: 100%;
 }
 
-.addTaskBtn {
+.createNewTaskBtn {
   background: green;
   border: none;
   margin-right: 20px;
